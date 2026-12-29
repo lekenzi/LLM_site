@@ -101,6 +101,10 @@ For $n=512$, $r=0.15$, $\ell=3$: input 461, target 104. BART's decoder would hav
 
 ## What the study found
 
+Every number has noise. The authors trained the baseline **10 times** to measure it: on GLUE the standard deviation is 0.24 points, on SuperGLUE 0.42. Gaps smaller than about two of these mean nothing.
+
+Pre-training itself helped most where labels are few: without it SQuAD falls from 80.9 to 50.3. For English to French, with 40 million sentence pairs, it made no difference (39.8 both times).
+
 ::viz{name=7-study}
 
 ### Architecture

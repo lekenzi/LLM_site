@@ -37,6 +37,8 @@ Only the first column is fixed. Every later column is $P(\cdot\mid\text{prefix})
 
 **Beam width 1 is greedy.** A wider beam explores more, at proportional cost. It keeps *sequences*, not tokens: a token pruned as a first word can still appear later.
 
+**Reading off the answer.** Each kept sequence stores a pointer to the prefix it came from. At the end, take the best finished sequence and follow the pointers back (backtracking).
+
 **Length normalisation.** Every factor is below 1, so longer sentences always score lower. Compare the average log-probability instead: $\frac1T\sum_i\log P(x_i\mid x_{<i})$.
 
 ### Why search gives dull text

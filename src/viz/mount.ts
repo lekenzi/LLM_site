@@ -29,7 +29,7 @@ export function mount(el: HTMLElement, z: Viz) {
     else if (playing) { if (step < n() - 1) wait = window.setTimeout(() => go(step + 1), (z.ms ?? 900) * (still.matches ? 1 : 0.38)); else { playing = false; draw(); } }
   };
   let wait = 0, hold = 0;
-  const go = (k: number, anim = true) => { clearTimeout(wait); cancelAnimationFrame(raf); step = Math.max(0, Math.min(n() - 1, k)); t = anim && !still.matches ? 0 : 1; last = performance.now(); raf = requestAnimationFrame(tick); };
+  const go = (k: number, anim = true) => { clearTimeout(wait); cancelAnimationFrame(raf); step = Math.max(0, Math.min(n() - 1, k)); t = anim && !still.matches ? 0 : 1; last = performance.now(); draw(); raf = requestAnimationFrame(tick); };
   const pause = () => { playing = false; clearTimeout(wait); };
   bar?.addEventListener('click', (e) => { const a = (e.target as HTMLElement).dataset.a; if (!a) return; if (a === 'play') { if (playing) { pause(); draw(); } else { playing = true; go(step >= n() - 1 ? 0 : step + 1); } } else { pause(); if (a === 'reset') { Object.assign(s, defaults(z)); el.querySelector('form')?.reset(); outs(); go(z.start ?? 0, false); } else go(step + (a === 'next' ? 1 : -1), a === 'next'); } });
   bar?.querySelector('input')!.addEventListener('input', (e) => { pause(); go(+(e.target as HTMLInputElement).value, false); });

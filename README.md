@@ -17,3 +17,4 @@ npm run build
 - `src/viz` animations: each is a function of its inputs and the current step
 - `src/lib/math.ts` the maths every animation uses
 - `scripts/tex2md.py` builds the exam pages from the LaTeX notes; do not edit those pages by hand
+- `scripts/check_links.py`, `check_coverage.py`, `check_code.py` check internal links, topics from the notes, and the code snippets

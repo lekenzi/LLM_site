@@ -95,3 +95,34 @@ export const hash = (s: string, seed = 0) => { let h = (2166136261 ^ Math.imul(s
 export const minhash = (s: Set<string>, n: number) => range(n).map((i) => Math.min(...[...s].map((x) => hash(x, i))));
 export const lshProb = (s: number, b: number, r: number) => 1 - (1 - s ** r) ** b;
 export const simhash = (s: Set<string>, bits = 16) => range(bits).map((i) => (sum([...s].map((x) => ((hash(x, 99) >>> i) & 1 ? 1 : -1))) > 0 ? 1 : 0));
+
+/* floating point: round x to 1 sign bit, e exponent bits, m fraction bits (ties to even) */
+export function toFloat(x: number, e: number, m: number): number {
+  if (!isFinite(x) || x === 0) return x;
+  const bias = 2 ** (e - 1) - 1, a = Math.abs(x), ex = Math.max(Math.floor(Math.log2(a)), 1 - bias), u = 2 ** (ex - m), q = a / u, fl = Math.floor(q), r = q - fl, n = r > 0.5 || (r === 0.5 && fl % 2 === 1) ? fl + 1 : fl, y = n * u;
+  return (y >= 2 ** (bias + 1) ? Infinity : y) * Math.sign(x);
+}
+/** sign, exponent and fraction bit strings of an already rounded value */
+export function floatBits(v: number, e: number, m: number): [string, string, string] {
+  const bias = 2 ** (e - 1) - 1, s = v < 0 ? '1' : '0', a = Math.abs(v), pad = (n: number, w: number) => n.toString(2).padStart(w, '0');
+  if (a === Infinity) return [s, '1'.repeat(e), '0'.repeat(m)];
+  if (a === 0) return [s, '0'.repeat(e), '0'.repeat(m)];
+  const ex = Math.floor(Math.log2(a));
+  return ex < 1 - bias ? [s, '0'.repeat(e), pad(Math.round(a / 2 ** (1 - bias - m)), m)] : [s, pad(ex + bias, e), pad(Math.round((a / 2 ** ex - 1) * 2 ** m), m)];
+}
+/** DPO loss for a margin between the chosen and rejected log-ratios */
+export const dpoLoss = (dw: number, dl: number, beta: number) => Math.log(1 + Math.exp(-beta * (dw - dl)));
+export type Opt = 'sgd' | 'momentum' | 'adam' | 'adamw' | 'lion';
+/** run an optimizer on a 2-D function given its gradient; returns every point visited */
+export function descend(o: Opt, grad: (p: number[]) => number[], p0: number[], lr: number, steps: number, wd = 0, noise: () => number = () => 0) {
+  let p = [...p0], m = [0, 0], v = [0, 0]; const out = [p];
+  for (let t = 1; t <= steps; t++) {
+    const g = grad(p).map((x) => x + noise());
+    if (o === 'sgd') p = p.map((x, i) => x - lr * g[i]);
+    else if (o === 'momentum') { m = m.map((x, i) => 0.9 * x + g[i]); p = p.map((x, i) => x - lr * m[i]); }
+    else if (o === 'lion') { const c = m.map((x, i) => Math.sign(0.9 * x + 0.1 * g[i])); m = m.map((x, i) => 0.99 * x + 0.01 * g[i]); p = p.map((x, i) => x - lr * (c[i] + wd * x)); }
+    else { m = m.map((x, i) => 0.9 * x + 0.1 * g[i]); v = v.map((x, i) => 0.999 * x + 0.001 * g[i] ** 2); p = p.map((x, i) => x - lr * (m[i] / (1 - 0.9 ** t) / (Math.sqrt(v[i] / (1 - 0.999 ** t)) + 1e-8) + (o === 'adamw' ? wd * x : 0))); }
+    out.push(p);
+  }
+  return out;
+}

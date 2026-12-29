@@ -35,6 +35,8 @@ Think of a compression dictionary. Common strings get their own short code, rare
 3. **Learn** the vocabulary from word counts. This happens once.
 4. At use time, apply the learned rules. After the model runs, join the pieces back together.
 
+**Special tokens** such as `<go>`, `<stop>`, `[CLS]`, `[SEP]`, `[MASK]` and padding are added to the vocabulary by hand, depending on the model. They are never split or merged.
+
 :::trap[normalisation is permanent]
 If the tokenizer lower-cases, the model can never tell *Apple* from *apple*. Removing accents destroys words in many languages. Modern tokenizers normalise very little.
 :::
@@ -71,6 +73,8 @@ BPE has no rule for ties. Code usually takes the first pair it found; exam quest
 ### Using it
 
 Split the new word into characters and **replay the merges in the order they were learned**. With merges *lo* then *he*: `h e l l o` → `h e l lo` → `he l lo`.
+
+The result is always the same for the same word. **BPE-dropout** skips merges at random during training, so the model sees several cuts of a word and gets used to them.
 
 :::intuition[why not just take the longest match?]
 The model was trained on text cut by these merges in this order. Replaying them gives the same cuts at test time. A longest-match rule could produce splits the model has never seen.

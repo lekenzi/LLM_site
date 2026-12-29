@@ -85,7 +85,11 @@ Chinchilla minimises **training** cost for a given loss. A model used by million
 | PaLM (2022) | 540B | 1.4 | |
 | OPT (2022) | 175B | about 1 | open, with a public logbook |
 
+**Open and closed.** GPT-3, Gopher, PaLM, GPT-4 and Claude can be used only through a service. GPT-J, OPT, BLOOM, LLaMA and Mistral publish their weights, so anyone can study, fine-tune or compress them.
+
 ## Alignment in brief
+
+This alignment recipe is called **RLHF**, reinforcement learning from human feedback.
 
 A raw language model continues text; it does not follow instructions. Ask "Explain RoPE to a student" and it may add more exam questions. **InstructGPT** closed the gap in three steps:
 
@@ -127,7 +131,8 @@ A plain feed-forward layer has $2\cdot d\cdot4d=8d^2$ weights. SwiGLU has three 
 
 - **LayerNorm** subtracts the mean, divides by the deviation, then scales and shifts.
 - **RMSNorm** only divides by $\sqrt{\frac1d\sum x_i^2}$ and scales. Cheaper, and just as good. Used in LLaMA.
-- **DeepNorm** is post-norm with a stronger skip path, $\text{LN}(\alpha x+F(x))$ with $\alpha>1$, plus smaller initial weights. It trains 1,000 layers.
+- **Placement** can be post-norm, pre-norm or **sandwich**, which also normalises a block's output before adding it.
+- **DeepNorm** is post-norm with a stronger skip path, $\text{LN}(\alpha x+F(x))$ with $\alpha>1$, plus smaller initial weights. It trains 1,000 layers. For a decoder with $N$ layers, $\alpha=(2N)^{1/4}$ and the initial weights are scaled by $(8N)^{-1/4}$. GLM-130B uses it.
 
 ::viz{name=8-norm}
 

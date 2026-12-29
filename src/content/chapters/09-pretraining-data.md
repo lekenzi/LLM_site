@@ -41,6 +41,8 @@ First term: $(8.8\times10^5)^{0.8}\approx56{,}962$. Second: $5.4\times10^6$. Sum
 
 More data always lowers the loss, but by less and less. To keep the overfitting gap constant, data must grow as $D\propto N^{0.8}$: ten times the parameters need 6.3 times the data.
 
+**A popular comparison.** Parameter counts are often plotted next to the number of synapses in brains, from fruit fly to human. It is a loose picture, not neuroscience, and sparse models such as Switch (1.6T) use only a small part of their parameters per token.
+
 **Three axes**: scale, quality, diversity. They pull against each other. Strict filtering costs scale. Filtering towards one "good" reference costs diversity.
 
 ## Where it comes from
@@ -61,7 +63,7 @@ WET is cheap to use, but menus and footers are still in it (CCNet, C4). WARC let
 
 1. **Identify the language.** fastText averages vectors of character groups and applies a linear classifier over 176 languages. Fragments such as "sch" or "-tion" give a language away. IndicLID also handles Indian languages written in Latin letters.
 2. **Remove duplicates.** See below.
-3. **Remove toxic content.** A word list is cheap and blunt: it also removes medical pages and pages by minority groups. Classifiers are finer but carry their own bias.
+3. **Remove toxic content.** A word list is cheap and blunt: it also removes medical pages and pages by minority groups. Classifiers are finer but carry their own bias. Google's Perspective API is a well-known one.
 4. **Judge quality.** Rules, or a small language model trained on Wikipedia: low perplexity means the text looks like the reference.
 5. **Remove personal data.** Patterns for emails, phone numbers and IP addresses. They miss names and postal addresses.
 
@@ -73,7 +75,7 @@ A quality classifier answers "does this look like my reference?" Dialects, infor
 
 ::viz{name=9-clean}
 
-Keep lines ending in punctuation. Drop short lines and pages with few sentences, pages with bad words, `lorem ipsum` or a `{`, and lines about JavaScript or cookies. Remove any three-sentence span seen before. This cut 6 TB to 750 GB.
+Keep lines ending in punctuation. Drop short lines and pages with few sentences, pages with bad words, `lorem ipsum` or a `{`, and lines about JavaScript or cookies. Remove any three-sentence span seen before. This cut 6 TB to 750 GB. (The 6 TB version with only language filtering and deduplication is called C3.) Keeping only certain domains gave two smaller sets, RealNews-like (35 GB) and WebText-like (17 GB).
 
 :::note[the notes disagree with each other]
 Week 7 says at least 3 sentences per page and 5 words per line. Week 8.2 says 5 sentences and 3 words. The released C4 code uses **3 sentences and 5 words**. In an exam, follow the question.
@@ -128,6 +130,8 @@ More rows per band: stricter. More bands: more chances.
 | RefinedWeb | WARC | Trafilatura, language, rules, MinHash, then exact spans | most |
 | Setu (Sangraha) | web, PDFs, videos | OCR, speech recognition, cleaning, MinHash | 22 Indian languages |
 
+**OSCAR** is another web set, built line by line; removing exact copies of lines cut it by about 55%.
+
 CCNet sorts documents into head, middle and tail by perplexity; many users keep head and middle. (The slide draws this as three parts of one page. In the paper they are three groups of **documents**.) It removes duplicates first, so that repeated menus do not confuse the language detector.
 
 ::viz{name=9-funnel}
@@ -153,6 +157,10 @@ Repeating just 0.1% of the data 100 times made an 800M model as weak as a 400M o
 | Sangraha | 251B | 22 Indian languages |
 
 Deduplicating RedPajama v1 left 670B of 1,210B tokens (SlimPajama).
+
+**Availability.** BookCorpus was withdrawn over copyright, and OpenAI never released WebText. Others rebuilt them from the published recipes: BookCorpus2 and OpenWebText. C4, RefinedWeb and mC4 are web only; The Pile, DOLMA and ROOTS are curated mixtures.
+
+**Size in bytes misleads.** A Tamil or Hindi letter takes 3 bytes in UTF-8, an English one 1. Count tokens instead. Coverage is uneven too: one CCNet snapshot held about 550B tokens of English and 1.5B of Hebrew.
 
 ## Mixing
 

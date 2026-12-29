@@ -14,6 +14,8 @@ $$a\cdot b=\sum_i a_ib_i=\lVert a\rVert\lVert b\rVert\cos\theta$$
 
 It is large when two vectors point the same way, zero when they are perpendicular, negative when they point apart. So "how related are these two words?" can become "how aligned are their vectors?"
 
+Divide by both lengths and you get **cosine similarity**, which ignores length: 1 for the same direction, 0 for perpendicular, −1 for opposite. Attention uses the plain dot product.
+
 ::viz{name=1-dot}
 
 ### Matrices: change every vector at once
@@ -54,7 +56,7 @@ Read a paragraph once, close the book, and translate from memory. You lose detai
 
 $$\alpha_{ti}=\text{softmax}_i\big(\text{score}(s_{t-1},h_i)\big),\qquad c_t=\sum_i\alpha_{ti}h_i$$
 
-$\alpha_{ti}$ answers "while writing word $t$, how much should I look at source word $i$?" Laid out in a grid, these weights line up translated words, even when the word order differs, and nobody told the model how.
+$\alpha_{ti}$ answers "while writing word $t$, how much should I look at source word $i$?" Laid out in a grid, these weights line up translated words, even when the word order differs, and nobody told the model how. This is called **alignment**.
 
 **Problem 2: it cannot be parallelised.** The scores for one step can all be computed at once. But $h_5$ needs $h_4$, which needs $h_3$, and so on. A 100-word sentence takes 100 steps while the GPU sits mostly idle. Gradients also pass through all those steps and can shrink to nothing or blow up.
 

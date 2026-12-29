@@ -53,7 +53,16 @@ function baseLinks() {
     else if (/^https?:/.test(h)) n.properties.rel = 'noopener';
   });
 }
+/** Long inline lists such as [0.14, 0.03, ...] may break after a comma, so they fit on a phone. */
+function breakLists() {
+  return (tree) => visit(tree, 'inlineMath', (n) => {
+    let depth = 0, out = '';
+    [...n.value].forEach((c, i) => { if (c === '{') depth++; if (c === '}') depth--; out += c === ',' && !depth && n.value[i - 1] !== '\\' && !/\\left/.test(n.value) ? ',\\allowbreak ' : c; });
+    n.value = out;
+    if (n.data?.hChildren) n.data.hChildren = [{ type: 'text', value: out }];
+  });
+}
 /** @type {any[]} */
-export const remarkPlugins = [remarkMath, remarkDirective, siteDirectives];
+export const remarkPlugins = [remarkMath, breakLists, remarkDirective, siteDirectives];
 /** @type {any[]} */
 export const rehypePlugins = [[rehypeKatex, { throwOnError: true, strict: false }], wrapWide, baseLinks];

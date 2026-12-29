@@ -13,7 +13,7 @@ Training a new Transformer for every task has two problems: starting from random
 1. **Pre-training** on a huge amount of raw text, to learn language in general.
 2. **Fine-tuning** on a small labelled set, to learn the task.
 
-Early evidence came in 2017. A model trained only to predict the next byte of Amazon reviews had grown a single neuron whose value separated positive from negative reviews. A linear classifier on its representation reached 91.8% accuracy, and matched supervised systems with 30–100 times fewer labels.
+Early evidence came in 2017. A model trained only to predict the next byte of Amazon reviews had grown a single neuron whose value separated positive from negative reviews. It is known as the *sentiment neuron*. A linear classifier on its representation reached 91.8% accuracy, and matched supervised systems with 30–100 times fewer labels.
 
 :::intuition
 To predict the last word of "I waited two hours and the food was cold, so I left a ___ review", you need grammar, a sense of cause and effect, and some idea of how people feel about cold food. Nobody labels any of that. The next word is the label.
@@ -99,7 +99,7 @@ At the start of **pre-training** every weight is random. At the start of **fine-
 Change as little as possible:
 
 1. Start from the pre-trained weights.
-2. Wrap the input in special tokens: start ⟨s⟩, end ⟨e⟩ and a delimiter ⟨\$⟩ between two texts.
+2. Wrap the input in special tokens: start ⟨s⟩, end ⟨e⟩ and a delimiter ⟨\$⟩ between two texts, such as the premise and hypothesis of an entailment task.
 3. Replace the word-prediction head $W_v$ with a new task head $W_y$.
 
 ::viz{name=3-heads}

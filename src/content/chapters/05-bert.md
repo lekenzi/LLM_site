@@ -66,7 +66,7 @@ Random replacement affects 10% **of the 15%**, so 1.5% of all tokens. [MASK] cov
 
 $$\mathcal L_{MLM}=-\frac1{|\mathcal M|}\sum_{i\in\mathcal M}\log\hat p_{i,y_i}$$
 
-Only the chosen positions count. The gradient at the logits is $\hat p_i-t_i$ for them and zero for all the others.
+This is ordinary cross-entropy with a one-hot target. Only the chosen positions count. The gradient at the logits is $\hat p_i-t_i$ for them and zero for all the others.
 
 ## Next sentence prediction
 
@@ -99,6 +99,11 @@ RoBERTa dropped NSP and did as well or better. A random sentence usually comes f
 | Parameters | about 110M | about 340M |
 
 Data: BookCorpus (800M words) and English Wikipedia (2,500M words). Vocabulary about 30,000 WordPiece tokens (exactly 30,522). Context up to 512.
+
+:::beyond[the training recipe]
+One million steps of 256 sequences, Adam with a learning rate of $10^{-4}$ after 10,000 warm-up steps, dropout 0.1. For 90% of the steps the sequences were only 128 tokens long, to save compute. BERT fixed its masks in advance. RoBERTa draws new ones each time a sequence is used (**dynamic masking**), which is simpler and slightly better.
+:::
+
 
 :::derive[counting BERT-base]
 **Embeddings**, with the slides' $|V|=30000$: tokens $30000\cdot768=23.04$M, segments $2\cdot768=1536$, positions $512\cdot768=0.39$M. About 23.4M.
