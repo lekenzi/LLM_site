@@ -1,0 +1,19 @@
+# LLMs, animated
+
+Large language models explained with interactive animations, full derivations, solved past papers and interview questions.
+
+**Site:** https://lekenzi.github.io/LLM_site/
+
+Unofficial study material based on the LLM course by Prof. Mitesh M. Khapra (AI4Bharat, IIT Madras).
+
+```bash
+npm install
+npm run dev      # http://localhost:4321/LLM_site/
+npm test         # maths against past-paper answers, and every animation at every step
+npm run build
+```
+
+- `src/content/chapters` chapters, `src/content/interview` interview questions, `src/content/exam` exam pages
+- `src/viz` animations: each is a function of its inputs and the current step
+- `src/lib/math.ts` the maths every animation uses
+- `scripts/tex2md.py` builds the exam pages from the LaTeX notes; do not edit those pages by hand

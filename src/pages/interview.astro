@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import Question from '../components/Question.astro';
+import { getCollection } from 'astro:content';
+import { questions } from '../lib/interview';
+import { md } from '../lib/md';
+import tables from '../content/compare.md?raw';
+const qs = await questions();
+const ch = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n);
+const title = (n: number) => ch.find((c) => c.data.n === n)?.data.title ?? '';
+const cmp = await md(tables);
+---
+<Base title="Interview questions">
+  <main id="main" class="page big">
+    <header class="chead"><h1>Interview questions</h1><p class="lede">{qs.length} questions with a 30-second answer, a deeper one, the follow-ups to expect and the answer that loses the point.</p></header>
+    <form class="iqf" id="f"><label>Chapter<select name="ch"><option value="">All chapters</option>{ch.map((c) => <option value={c.data.n}>{c.data.n}. {c.data.title}</option>)}</select></label><label>Level<select name="level"><option value="">All levels</option>{['Core', 'Deep', 'Expert'].map((x) => <option>{x}</option>)}</select></label><label>Type<select name="kind"><option value="">All types</option>{['Explain', 'Derive', 'Compare', 'Estimate', 'Debug', 'Code'].map((x) => <option>{x}</option>)}</select></label>
+      <div><button type="button" id="cards">Flashcards</button><button type="button" id="mock">Mock interview</button></div></form>
+    <section id="live" hidden aria-live="polite"><p id="meta"></p><div id="card"></div><div class="iqf"><button type="button" id="show">Show answer</button><button type="button" id="again">Review again</button><button type="button" id="good">Got it</button><button type="button" id="quit">Stop</button></div></section>
+    <p id="count"></p>
+    <section class="prose" id="list">{qs.map((q) => <Question q={q} tag={`Ch ${q.ch}, ${title(q.ch)}`} />)}</section>
+    <section class="prose"><h2 id="drills">Back-of-envelope drills</h2><p>New numbers every time. Aim for within 10%.</p><div class="viz" id="drill"><p id="dq"></p><form class="iqf" id="df"><label>Your answer<input name="a" inputmode="decimal" autocomplete="off" /></label><div><button>Check</button><button type="button" id="dn">New question</button></div></form><p id="da" aria-live="polite"></p></div></section>
+    <section class="prose" set:html={cmp} />
+  </main>
+</Base>
+<script>
+  import '../lib/progress';
+  import { drills } from '../lib/drills';
+  const $ = (id: string) => document.getElementById(id)!, form = $('f') as HTMLFormElement, all = [...document.querySelectorAll<HTMLDetailsElement>('.iq')];
+  const KEY = 'iq-known'; let known: string[] = []; try { known = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch {}
+  const mark = () => all.forEach((d) => d.classList.toggle('known', known.includes(d.id)));
+  const match = () => { const v = new FormData(form); return all.filter((d) => ['ch', 'level', 'kind'].every((k) => !v.get(k) || d.dataset[k] === v.get(k))); };
+  const filter = () => { const on = match(); all.forEach((d) => (d.hidden = !on.includes(d))); $('count').textContent = `${on.length} question${on.length === 1 ? '' : 's'}, ${on.filter((d) => known.includes(d.id)).length} marked as known`; };
+  form.oninput = filter; mark(); filter();
+  let deck: HTMLDetailsElement[] = [], i = 0, mock = false, end = 0, timer = 0;
+  const shuffle = <T,>(a: T[]) => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  const stop = (msg = '') => { clearInterval(timer); $('live').hidden = true; $('list').hidden = false; if (msg) $('count').textContent = msg; else filter(); };
+  const meta = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $('meta').textContent = `Question ${i + 1} of ${deck.length}${mock ? ` · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left` : ''}`; if (mock && !s) stop('Time is up. Open the questions you missed below.'); };
+  const show = () => { if (i >= deck.length) return stop(`Finished ${deck.length} questions.`); const c = deck[i].cloneNode(true) as HTMLDetailsElement; c.removeAttribute('id'); c.hidden = false; c.open = false; $('card').replaceChildren(c); meta(); };
+  const start = (m: boolean) => { mock = m; const pool = match(); deck = shuffle(m ? pool : pool.filter((d) => !known.includes(d.id))); if (m) deck = deck.slice(0, 8); if (!deck.length) { $('count').textContent = 'No questions left for these filters. You have marked them all as known.'; return; } i = 0; $('live').hidden = false; $('list').hidden = true; end = Date.now() + 24 * 60000; clearInterval(timer); if (m) timer = window.setInterval(meta, 1000); show(); $('live').scrollIntoView({ block: 'center' }); };
+  $('cards').onclick = () => start(false); $('mock').onclick = () => start(true); $('quit').onclick = () => stop();
+  $('show').onclick = () => { $('card').querySelector('details')!.open = true; };
+  const grade = (ok: boolean) => { const id = deck[i].id; known = ok ? [...new Set([...known, id])] : known.filter((x) => x !== id); try { localStorage.setItem(KEY, JSON.stringify(known)); } catch {} if (!ok && !mock) deck.push(deck[i]); mark(); i++; show(); };
+  $('good').onclick = () => grade(true); $('again').onclick = () => grade(false);
+  let d = drills[0](); const nd = () => { d = drills[Math.floor(Math.random() * drills.length)](); $('dq').textContent = d.q; $('da').textContent = ''; ($('df') as HTMLFormElement).reset(); }; $('dn').onclick = nd; nd();
+  $('df').onsubmit = (e) => { e.preventDefault(); const a = parseFloat(String(new FormData($('df') as HTMLFormElement).get('a')).replace(/,/g, '')); if (Number.isNaN(a)) { $('da').textContent = 'Enter a number first.'; return; } const off = Math.abs(a / d.a - 1); $('da').textContent = `${off <= 0.1 ? 'Close enough.' : 'Not within 10%.'} ${d.w}`; };
+</script>

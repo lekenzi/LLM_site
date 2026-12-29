@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Sources and corrections">
+  <main id="main" class="page prose">
+    <header class="chead"><h1>Sources and corrections</h1><p class="lede">What this site is built from, what was added, and what was fixed on the way.</p></header>
+    <h2>Sources</h2>
+    <p>The chapters follow study notes written for the Large Language Models course in the IIT Madras BS degree, based on the lectures of Prof. Mitesh M. Khapra (AI4Bharat, IIT Madras). This site is unofficial. The original notes are in the <a href="https://github.com/lekenzi/IITM-Notes/tree/main/docs/Large%20Language%20Models">IITM-Notes repository</a>.</p>
+    <p>Past-paper questions are quoted to explain their solutions. Exam material belongs to its authors.</p>
+    <h2>What was added</h2>
+    <p>Chapters 13 to 16 cover topics the notes mention only briefly, so most of their text is new. Boxes marked “Beyond the notes” and every “Interview depth” section are also new, and link to the papers they rely on.</p>
+    <h2>Corrections to the notes</h2>
+    <ul>
+      <li>April 2025, questions 18 to 22: the token <code>t</code> occurs 14 times in the corpus, not 13, because “taught” contains two. No answer changes.</li>
+      <li>Block attention: a slide counts 16 permutations of 4 blocks. There are 4! = 24. The notes already point this out.</li>
+    </ul>
+    <h2>How the numbers are checked</h2>
+    <p>The animations call one shared maths library. Its tests recompute solved past-paper answers and practice problems. Animations marked as illustrations use made-up vectors or schematic curves, and say so.</p>
+    <h2>Found a mistake?</h2>
+    <p><a href="https://github.com/lekenzi/LLM_site/issues">Open an issue on GitHub</a>.</p>
+  </main>
+</Base>

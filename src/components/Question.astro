@@ -1,0 +1,9 @@
+---
+const { q, tag } = Astro.props;
+---
+<details class="iq" id={q.id} data-ch={q.ch} data-level={q.level} data-kind={q.kind}>
+  <summary><span set:html={q.q} /><small>{tag && `${tag} · `}{q.level} · {q.kind}</small></summary>
+  <div class="iq-short"><h4>The 30-second answer</h4><Fragment set:html={q.short} /></div>
+  <div><h4>Going deeper</h4><Fragment set:html={q.deep} /></div>
+  <div class="iq-two"><div><h4>Likely follow-ups</h4><Fragment set:html={q.next} /></div><div class="iq-wrong"><h4>Common wrong answer</h4><Fragment set:html={q.wrong} /></div></div>
+</details>

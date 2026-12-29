@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { md } from '../lib/md';
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+const grab = (s = '') => [...s.matchAll(/^:::formula(?:\[.*?\])?\n([\s\S]*?)^:::/gm)].map((m) => m[1]);
+const ch = (await getCollection('chapters')).sort((a, z) => a.data.n - z.data.n), ex = (await getCollection('exam')).sort((a, z) => a.data.order - z.data.order);
+const rows = await Promise.all([...ch.map((c) => ({ t: c.data.title, h: `/ch/${c.id}/`, g: 'By chapter', f: grab(c.body) })), ...ex.map((e) => ({ t: e.data.title, h: `/exam/${e.id}/`, g: 'By question type', f: grab(e.body) }))].filter((x) => x.f.length).map(async (x) => ({ ...x, html: await md(x.f.join('\n\n')) })));
+---
+<Base title="Formula sheet">
+  <main id="main" class="page big">
+    <header class="chead"><h1>Formula sheet</h1><p class="lede">Every formula box on the site in one place.</p><p class="cta noprint"><button class="btn" id="print" type="button">Print or save as PDF</button></p></header>
+    {['By question type', 'By chapter'].map((g) => <section><h2>{g}</h2><div class="fsheet">{rows.filter((r) => r.g === g).map((r) => <section><h3><a href={b + r.h}>{r.t}</a></h3><Fragment set:html={r.html} /></section>)}</div></section>)}
+  </main>
+</Base>
+<script>document.getElementById('print')!.onclick = () => print();</script>

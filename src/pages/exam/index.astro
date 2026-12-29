@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+const all = (await getCollection('exam')).sort((a, b) => a.data.order - b.data.order);
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+const marks: [string, number, string][] = [['Position encoding', 28, 'var(--q)'], ['Efficient attention and inference', 26, 'var(--a)'], ['Everything else', 46, 'var(--mut)']];
+---
+<Base title="Exam">
+  <main id="main" class="page big">
+    <header class="chead"><h1>Exam revision</h1><p class="lede">Every question from ten past papers (April 2024 to September 2026), sorted by type and solved, with 76 practice problems.</p></header>
+    <h2>Where the marks were in the last five papers</h2>
+    <div class="bars">{marks.map(([l, v, c]) => <div style="grid-template-columns:minmax(110px,260px) 1fr 50px"><span>{l}</span><i style="height:26px"><em style={`width:${v * 2}%;background:${c}`}></em></i><b>{v}%</b></div>)}</div>
+    <p class="cta"><a class="btn" href={`${b}/trainer/`}>Open the trainer</a><a class="btn ghost" href={`${b}/formulas/`}>Formula sheet</a></p>
+    {[...new Set(all.map((e) => e.data.group))].map((g) => <section class="prose"><h2>{g}</h2>{g === 'Not examined yet' && <p>These syllabus topics have not appeared in the ten papers. Learn them as insurance.</p>}<ul class="links">{all.filter((e) => e.data.group === g).map((e) => <li><a href={`${b}/exam/${e.id}/`}>{e.data.title}</a></li>)}</ul></section>)}
+  </main>
+</Base>

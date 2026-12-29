@@ -1,0 +1,59 @@
+import remarkMath from 'remark-math';
+import remarkDirective from 'remark-directive';
+import rehypeKatex from 'rehype-katex';
+import { visit } from 'unist-util-visit';
+
+const BOX = { idea: 'The idea in plain words', intuition: 'Intuition', key: 'Key idea', formula: 'Formula box', derive: 'Derivation', example: 'Worked example', trap: 'Trap', note: 'Note', beyond: 'Beyond the notes', past: 'Past papers, solved', twist: 'Twists they could ask', facts: 'Tested statements', practice: 'Practice', wrong: 'Disputed keys', summary: 'Summary' };
+const text = (n) => n.value ?? (n.children ?? []).map(text).join('');
+
+/** :::box[Title], ::viz{name=x}, :::answer[Label]. Inline `:word` is not a directive here, so it is put back as text. */
+function siteDirectives() {
+  return (tree, file) => {
+    const src = String(file.value);
+    visit(tree, (node, index, parent) => {
+      if (node.type === 'textDirective' && parent) {
+        parent.children[index] = { type: 'text', value: src.slice(node.position.start.offset, node.position.end.offset) };
+        return;
+      }
+      if (node.type === 'leafDirective') {
+        if (node.name !== 'viz') throw new Error('Unknown leaf directive ' + node.name);
+        node.data = { hName: 'div', hProperties: { className: ['viz'], 'data-viz': node.attributes.name }, hChildren: [{ type: 'element', tagName: 'p', properties: { className: ['viz-wait'] }, children: [{ type: 'text', value: 'This animation needs JavaScript.' }] }] };
+      }
+      if (node.type === 'containerDirective') {
+        const hasLabel = node.children[0]?.data?.directiveLabel;
+        const label = hasLabel ? node.children.shift().children : [{ type: 'text', value: node.name === 'answer' ? 'Show answer' : BOX[node.name] }];
+        if (node.name === 'answer' || node.name === 'fold') {
+          node.data = { hName: 'details', hProperties: { className: ['answer'] } };
+          node.children.unshift({ type: 'paragraph', data: { hName: 'summary' }, children: label });
+          return;
+        }
+        if (!BOX[node.name]) throw new Error('Unknown box ' + node.name + ' in ' + file.path);
+        node.data = { hName: 'section', hProperties: { className: ['box', 'box-' + node.name] } };
+        const title = [{ type: 'strong', children: [{ type: 'text', value: hasLabel && text({ children: label }) !== BOX[node.name] ? BOX[node.name] + ': ' : '' }, ...label] }];
+        node.children.unshift({ type: 'paragraph', data: { hProperties: { className: ['box-title'] } }, children: title });
+      }
+    });
+  };
+}
+/** Tables and display maths scroll inside themselves, never the page. */
+function wrapWide() {
+  return (tree) => visit(tree, 'element', (n, i, p) => {
+    if (n.tagName === 'table' && p && !p.properties?.className?.includes('scroll')) {
+      p.children[i] = { type: 'element', tagName: 'div', properties: { className: ['scroll'], tabIndex: 0 }, children: [n] };
+      return i + 1;
+    }
+  });
+}
+const BASE = '/LLM_site';
+function baseLinks() {
+  return (tree) => visit(tree, 'element', (n) => {
+    if (n.tagName !== 'a') return;
+    const h = String(n.properties.href ?? '');
+    if (h.startsWith('/')) n.properties.href = BASE + h;
+    else if (/^https?:/.test(h)) n.properties.rel = 'noopener';
+  });
+}
+/** @type {any[]} */
+export const remarkPlugins = [remarkMath, remarkDirective, siteDirectives];
+/** @type {any[]} */
+export const rehypePlugins = [[rehypeKatex, { throwOnError: true, strict: false }], wrapWide, baseLinks];
