@@ -1,0 +1,46 @@
+import { C, f, g, lerp, line, memo, mix, path, rect, text, type State } from './kit';
+import { comet, film, flat, hump, lin, n2, seg, stage, tex, type Scene } from './motion';
+import { layout, note, tag } from './parts';
+import { gauss, loraParams, matmul, range, rng, sum, type Mat } from '../lib/math';
+
+/* ---- LoRA, learned here ---- */
+const N = 12, SNAP = 60, EVERY = 2;
+const mat = (n: number, m: number, r: () => number, s: number): Mat => range(n).map(() => range(m).map(() => s * gauss(r)));
+/** The change that the task needs: two strong directions and a little of everything else. */
+export const TARGET = (() => { const r = rng(11), a = matmul(mat(N, 2, r, 1), mat(2, N, r, 0.8)), e = mat(N, N, r, 0.12); return a.map((q, i) => q.map((v, j) => v + e[i][j])); })();
+const sq = (M: Mat) => sum(M.flat().map((v) => v * v));
+export const lora = memo((rk: string) => { const r = rng(5), k = +rk; let A = mat(k, N, r, 0.3), B: Mat = range(N).map(() => Array(k).fill(0)); const S: { A: Mat; B: Mat; D: Mat; e: number }[] = []; for (let t = 0; t <= SNAP * EVERY; t++) { const D = matmul(B, A), E = D.map((q, i) => q.map((v, j) => v - TARGET[i][j])); if (t % EVERY === 0) S.push({ A, B, D, e: sq(E) / sq(TARGET) }); const gB = E.map((q) => A.map((a) => sum(q.map((v, j) => v * a[j])))), gA = range(k).map((c) => range(N).map((j) => sum(E.map((q, i) => q[j] * B[i][c])))); B = B.map((q, i) => q.map((v, c) => v - 0.01 * gB[i][c])); A = A.map((q, c) => q.map((v, j) => v - 0.01 * gA[c][j])); } return S; }, 5);
+const W0 = mat(N, N, rng(77), 1);
+const loraDraw = (s: State, k: number, t: number) => {
+  const W = s.nw ? 380 : 700, r = +s.r, S = lora(String(r)), u = k < 2 ? 0 : k === 2 ? lin(t, 0.03, 0.9) ** 2 * SNAP : SNAP, i = Math.min(SNAP, Math.floor(u)), Q = S[i], z = s.nw ? 104 : 144, c = z / N, y = 62, X = s.nw ? [8, 142, 268] : [20, 262, 500]; let o = '';
+  const cap = (x: number, w: number, yy: number, a: string, b: string, op = 1) => note(x + w / 2, yy, a, { c: C.ink, b: 1, sz: 14, op }) + note(x + w / 2, yy + 17, b, { sz: 12.5, op });
+  if (k === 0) { const e = seg(t, 0.35, 0.7); o += tex(W0, flat(X[0], y, z), { c: C.q, max: 2.2 }) + cap(X[0], z, y + z + 22, 'W', 'frozen') + tex(TARGET, flat(X[1], y, z), { c: C.v, max: 2.2, op: seg(t, 0.15, 0.35) }) + cap(X[1], z, y + z + 22, 'the change', 'the task needs', seg(t, 0.15, 0.35)) + note(X[2] + z / 2, y + z / 2 - 12, `${N} × ${N} =`, { sz: 16, op: e }) + note(X[2] + z / 2, y + z / 2 + 14, `${N * N} numbers`, { sz: 17, c: C.bad, b: 1, op: e }); return stage(s, W, y + z + 54, o, 0, 'A frozen matrix and the change that a task needs'); }
+  if (k === 3) { const e = seg(t, 0.1, 0.55), a = seg(t, 0.55, 0.75), M = W0.map((q, a0) => q.map((v, j) => v + 0.6 * a * Q.D[a0][j])); o += tex(M, flat(W / 2 - z / 2, y, z), { c: C.q, max: 2.2 }) + (e < 1 || a < 1 ? tex(Q.D, flat(lerp(X[2], W / 2 - z / 2, e), y, z), { c: C.v, max: 2.2, op: 1 - a }) : '') + cap(W / 2 - z / 2, z, y + z + 22, a > 0.5 ? 'W + BA' : 'W', a > 0.5 ? 'as big and as fast as before' : 'frozen'); return stage(s, W, y + z + 54, o, 0, 'The learned change is added to the matrix'); }
+  const xB = X[0], xA = xB + r * c + 14; o += tex(Q.B, flat(xB, y, r * c, z), { c: C.a, max: 1.6 }) + tex(Q.A, flat(xA, y, z, r * c), { c: C.k, max: 1.6 }) + note(xB + (r * c) / 2, y - 8, 'B', { c: C.a, b: 1, sz: 15 }) + note(xA + z / 2, y - 8, 'A', { c: C.k, b: 1, sz: 15 }) + note(xA + z / 2, y + r * c + 24, `${r} row${r > 1 ? 's' : ''}`, { sz: 12.5 }) ;
+  const X1 = s.nw ? 8 : X[1], X2 = s.nw ? 142 : X[2], y2 = s.nw ? y + z + 56 : y; o += tex(Q.D, flat(X1, y2, z), { c: C.v, max: 2.2 }) + cap(X1, z, y2 + z + 22, 'B × A', 'learned change') + tex(TARGET, flat(X2, y2, z), { c: C.v, max: 2.2 }) + cap(X2, z, y2 + z + 22, 'goal', 'the task needs');
+  o += note(14, 24, k === 1 ? 'before training' : `step ${i * EVERY}`, { an: 'start', c: C.ink, sz: 15.5, b: 1 }) + note(W - 14, 24, `error left: ${f(100 * Q.e, 0)}%`, { an: 'end', c: Q.e < 0.05 ? C.ok : C.bad, sz: 15, b: 1 }) + comet([[xA + z, y + (r * c) / 2], [xA + z + 26, y + (r * c) / 2], [X1 + z / 2, y2 - 4]], k === 1 ? lin(t, 0.4, 0.8) : 0, C.v, 4);
+  return stage(s, W, y2 + z + 54, o, 0, 'Two thin matrices learn the change');
+};
+export const full = 4096 * 4096;
+
+/* ---- where to attach ---- */
+const D0 = 4096, L0 = 32, SM = 64, KT = 20;
+export const COST: [string, number, string][] = [['LoRA', loraParams(8, D0, D0, 2 * L0), 'A and B beside two matrices, r = 8, in 32 layers'], ['adapters', 2 * L0 * (2 * D0 * SM + SM + D0), `two per layer, squeezed to ${SM}`], ['prompt tuning', KT * D0, `${KT} learned vectors before the text`], ['prefix tuning', 2 * L0 * KT * D0, `${KT} keys and values in every layer`]];
+const short = (x: number) => (x >= 1e6 ? f(x / 1e6, 1) + 'M' : f(x / 1e3, 0) + 'K');
+const attDraw = (s: State, k: number, t: number) => {
+  const W = s.nw ? 380 : 700, cx = s.nw ? 210 : 350, w = s.nw ? 214 : 280, x0 = cx - w / 2, on = seg(t, 0.1, 0.35), pulse = 0.35 + 0.35 * hump((t * 3) % 1, 0, 0.4, 0.6, 1); let o = '';
+  const words = ['the', 'film', 'was', 'great'], L = layout(words, 14, 6, 0), sh = cx - L.end / 2; const sub = (y: number, name: string) => rect(x0 + 24, y, w - 48, 38, mix(C.q, 0.15), { rx: 6, stroke: C.q }) + note(cx, y + 24, name, { c: C.ink, sz: 14 }), hot = (x: number, y: number, ww: number, h: number, l: string) => g({ opacity: +on.toFixed(2) }, rect(x, y, ww, h, mix(C.a, pulse), { rx: 5, stroke: C.a, 'stroke-width': 2.5 }) + text(x + ww / 2, y + h / 2 + 5, l, { sz: 13.5, b: 1 }));
+  o += rect(x0, 56, w, 244, mix(C.mut, 0.05), { rx: 12, stroke: C.mut }) + note(x0 + w - 8, 74, `× ${L0} layers`, { an: 'end' }) + line(cx, 326, cx, 40, C.mut, { 'stroke-width': 2 }) + sub(236, 'attention') + sub(128, 'feed-forward') + words.map((q, i) => tag(sh + L.xs[i], 342, q, { w: L.W[i] })).join('');
+  if (k === 1) o += hot(cx - 46, 190, 92, 26, 'adapter') + hot(cx - 46, 86, 92, 26, 'adapter') + path(`M${cx} 222H${cx + 66}V184H${cx}`, C.a, { 'stroke-width': 2, opacity: on }) + path(`M${cx} 118H${cx + 66}V80H${cx}`, C.a, { 'stroke-width': 2, opacity: on });
+  if (k === 0) o += hot(x0 + 30, 242, 38, 26, 'Q+') + hot(x0 + w - 68, 242, 38, 26, 'V+'); if (k === 2) o += range(3).map((i) => hot(sh - 30 - i * 27, 330, 22, 24, '')).join(''); if (k === 3) o += range(3).map((i) => hot(x0 - 4 - 24 * (i + 1) + 20, 240, 18, 30, '')).join('') + g({ opacity: on }, note(x0 - 32, 230, 'k, v', { c: C.a, b: 1 }));
+  const u = lin(t, 0.4, 0.95), c = k === 2 ? C.a : C.q; o += comet([[cx, 326], [cx, 40]], u, c, 7) + (k === 0 ? comet([[x0 + 49, 268], [x0 + 49, 242], [cx, 236]], lin(t, 0.5, 0.7), C.a, 4) + comet([[x0 + w - 49, 268], [x0 + w - 49, 242], [cx, 236]], lin(t, 0.5, 0.7), C.a, 4) : '') + (k === 3 ? comet([[x0 - 14, 255], [cx, 255]], lin(t, 0.5, 0.7), C.a, 4) : '') + (k === 2 ? comet([[sh - 40, 330], [sh - 40, 312], [cx, 300]], lin(t, 0.36, 0.6), C.a, 5) : '');
+  const mx = Math.max(...COST.map((q) => q[1])), bw = W - 28; o += note(14, 24, COST[k][0], { an: 'start', sz: 16.5, c: C.ink, b: 1 }) + note(W - 14, 24, `${short(COST[k][1])} trained, ${f((100 * COST[k][1]) / 7e9, 3)}%`, { an: 'end', c: C.a, b: 1, sz: 14 }) + rect(14, 374, bw, 12, C.soft, { rx: 3 }) + rect(14, 374, n2(bw * (COST[k][1] / mx) * on), 12, C.a, { rx: 3 }) + note(14, 404, COST[k][2], { an: 'start' }); return stage(s, W, 414, o, 0, `Where ${COST[k][0]} adds trained numbers`);
+};
+export default {
+  'f15-lora': film({ title: 'LoRA learns a change in two thin matrices', src: 'Not from the slides. After Hu et al. (2021). The matrices are random, and the training is computed here', controls: [{ k: 'r', type: 'range', label: 'Rank r', min: 1, max: 4, v: 2 }], scenes: (s): Scene[] => { const e = lora(String(s.r)).at(-1)!.e, r = +s.r; return [
+    [5, `The big matrix stays as it is. The task needs a change of the same shape. Learned directly, that would be ${N * N} new numbers.`],
+    [5, `Instead, two thin matrices with ${2 * N * r} numbers. B starts at zero, so B × A is zero: training starts exactly at the old model.`],
+    [8, `The product takes the shape of the goal. With rank ${r}, ${f(100 * e, 0)}% of the error stays. ${r === 1 ? 'One pattern is not enough for a change made of two.' : r === 2 ? 'The goal was made of two patterns and a little noise, and two are enough.' : 'More than two patterns add little here, because the goal has only two strong ones.'}`],
+    [5, `At the end B × A is added to W once. A real 4096 × 4096 matrix has ${f(full / 1e6, 1)} million numbers, its LoRA with r = 8 only ${loraParams(8, 4096, 4096, 1).toLocaleString('en')}.`]]; }, draw: loraDraw }),
+  'f15-attach': film({ title: 'Four places for a small addition', src: 'Week 7, slides 66 to 71, for adapters. The other three are not from the slides: Hu, Lester, Li & Liang (2021). Counts for a 7B model with d = 4096', scenes: [[6, 'LoRA sits beside weight matrices. After training it is merged into them, so nothing gets slower.'], [6, 'Adapters are small networks after attention and feed-forward. They squeeze the vector, change it and add it back.'], [6, 'Prompt tuning changes nothing inside. It learns a few vectors that stand before the text. They are not words.'], [6, 'Prefix tuning puts learned keys and values into every layer. Every word can look at them. It has more influence than a prompt.']], draw: attDraw }),
+};

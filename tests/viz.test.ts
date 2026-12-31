@@ -5,10 +5,12 @@ import { registerHooks } from 'node:module';
 registerHooks({ resolve: (s, c, n) => (/^\.{1,2}\//.test(s) && !s.endsWith('.ts') ? n(s + '.ts', c) : n(s, c)) });
 const dir = new URL('../src/viz/', import.meta.url), names = new Set<string>();
 const { defaults } = await import('../src/viz/kit.ts');
-for (const file of readdirSync(dir).filter((x) => x.startsWith('ch'))) {
+for (const file of readdirSync(dir).filter((x) => /^(ch|f\d)/.test(x))) {
   const pack = (await import(new URL(file, dir).href)).default;
   for (const [name, z] of Object.entries<any>(pack)) {
     names.add(name);
+    // VIZ=5 (or VIZ=5,6) draws only those chapters, so the parts can run side by side; without it everything is drawn
+    if (process.env.VIZ && !process.env.VIZ.split(',').includes(name.split('-')[0])) continue;
     test(name, () => {
       const base = defaults(z), cases = [base];
       for (const c of z.controls ?? []) {
@@ -16,9 +18,10 @@ for (const file of readdirSync(dir).filter((x) => x.startsWith('ch'))) {
         if (c.type === 'select') cases.push(...c.opts.map((o: string[]) => ({ ...base, [c.k]: o[0] })));
         if (c.type === 'check') cases.push({ ...base, [c.k]: !c.v });
       }
-      for (const s of cases) for (let i = 0; i < Math.max(1, z.steps?.(s) ?? 1); i++) for (const t of [0, 0.5, 1]) {
+      cases.push(...cases.map((c) => ({ ...c, nw: true })));
+      for (const s of cases) for (let i = 0; i < Math.max(1, z.steps?.(s) ?? 1); i++) for (const t of z.film ? [0, 0.13, 0.31, 0.5, 0.68, 0.87, 1] : [0, 0.5, 1]) {
         const out = z.draw(structuredClone(s), i, t) + (z.say?.(s, i) ?? '');
-        assert.ok(!/NaN|undefined|Infinity|\[object/.test(out), `${name} step ${i} t ${t} ${JSON.stringify(s)}: ${out.match(/.{40}(NaN|undefined|Infinity|\[object).{20}/)?.[0]}`);
+        if (/NaN|undefined|Infinity|\[object/.test(out)) assert.fail(`${name} step ${i} t ${t} ${JSON.stringify(s)}: ${out.match(/.{40}(NaN|undefined|Infinity|\[object).{20}/)?.[0]}`);
       }
     });
   }

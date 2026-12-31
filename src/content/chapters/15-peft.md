@@ -42,6 +42,8 @@ A matrix of rank $r$ can only act along $r$ directions. Adapting to a task means
 
 **The scale $\alpha/r$** keeps the size of the update about the same when you change $r$.
 
+::viz{name=f15-lora}
+
 ### QLoRA
 
 Store the frozen weights in **4 bits** and train LoRA on top in 16 bits ([Dettmers et al. 2023](https://arxiv.org/abs/2305.14314)). A 7B model shrinks from 14 GB to about 3.5 GB, so it can be tuned on a gaming GPU. The 4-bit format, NF4, places its 16 levels where normally distributed weights are dense. Gradients flow **through** the frozen weights but never change them.
@@ -65,6 +67,8 @@ Store the frozen weights in **4 bits** and train LoRA on top in 16 bits ([Dettme
 :::intuition
 Full fine-tuning rebuilds the engine. LoRA bolts a small part onto it. Prompt tuning leaves the engine alone and finds the best thing to whisper to the driver.
 :::
+
+::viz{name=f15-attach}
 
 ## Instruction tuning
 

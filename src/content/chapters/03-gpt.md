@@ -82,6 +82,8 @@ Embeddings are 27%, attention 24%, feed-forward 49%. The output layer adds nothi
 **Rule of thumb:** about $12\,n\,d^2$ parameters outside the embeddings. For $n=96$, $d=12288$ that is 174 billion, which is GPT-3.
 :::
 
+::viz{name=f3-gpt}
+
 ## Pre-training
 
 The loss is the cross-entropy between the predicted and the true next token, summed over positions:
@@ -93,6 +95,8 @@ Minimising it is the same as maximising the likelihood of the text. True previou
 :::note[all weights start random]
 At the start of **pre-training** every weight is random. At the start of **fine-tuning** only the new task head is.
 :::
+
+::viz{name=f3-train}
 
 ## Fine-tuning
 

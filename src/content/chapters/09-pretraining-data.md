@@ -81,6 +81,8 @@ Keep lines ending in punctuation. Drop short lines and pages with few sentences,
 Week 7 says at least 3 sentences per page and 5 words per line. Week 8.2 says 5 sentences and 3 words. The released C4 code uses **3 sentences and 5 words**. In an exam, follow the question.
 :::
 
+::viz{name=f9-pipeline}
+
 ## Removing duplicates
 
 A single 61-word sentence appeared 60,000 times in C4.
@@ -116,6 +118,8 @@ $$P(\text{compared})=1-(1-s^r)^b,\qquad\text{steepest near }s\approx(1/b)^{1/r}$
 ::viz{name=9-lsh}
 
 More rows per band: stricter. More bands: more chances.
+
+::viz{name=f9-minhash}
 
 **SimHash** gives each document one short fingerprint. Similar documents differ in only a few bits. $P(\text{bit agrees})=1-\theta/\pi$ for an angle $\theta$ between their feature vectors.
 

@@ -41,6 +41,8 @@ Only the first column is fixed. Every later column is $P(\cdot\mid\text{prefix})
 
 **Length normalisation.** Every factor is below 1, so longer sentences always score lower. Compare the average log-probability instead: $\frac1T\sum_i\log P(x_i\mid x_{<i})$.
 
+::viz{name=f4-beam}
+
 ### Why search gives dull text
 
 The surprise of a word is $-\log p$. Holtzman et al. compared the probability of each chosen token in human text and in beam-search output. Beam search sits near 1 almost all the time. Human text jumps around, and often uses unlikely words.
@@ -74,6 +76,8 @@ Flat: $0.16,0.30,0.42,0.52,0.61$: five tokens. Peaked: $0.55,0.65$: two tokens, 
 :::
 
 **In practice** these are combined: temperature, then top-k or top-p, then renormalise and sample. Many systems add a repetition penalty, which lowers the logits of tokens already used.
+
+::viz{name=f4-sample}
 
 :::beyond[contrastive decoding and min-p]
 **Contrastive decoding** scores a token by how much more a strong model likes it than a weak one, which removes generic choices. **Min-p** keeps tokens whose probability is at least a fraction of the top token's, so the cut-off adapts to confidence.

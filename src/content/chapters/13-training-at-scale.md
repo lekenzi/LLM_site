@@ -50,6 +50,8 @@ FP16 is a precise ruler that is too short. BF16 is a rough ruler as long as you 
 
 **Why keep a 32-bit master copy?** An update is often a thousand times smaller than the weight. In 16 bits, $1+0.001$ is still 1 in BF16, and the update is lost. Small updates have to add up in high precision ([Micikevicius et al. 2017](https://arxiv.org/abs/1710.03740)).
 
+::viz{name=f13-number}
+
 ## Activation checkpointing
 
 The backward pass needs the intermediate results of the forward pass. Keeping all of them costs memory proportional to depth. Instead, keep a few and recompute the rest when needed.
@@ -57,6 +59,8 @@ The backward pass needs the intermediate results of the forward pass. Keeping al
 ::viz{name=13-checkpoint}
 
 With $L$ layers and a checkpoint every $\sqrt L$ layers, memory falls from $O(L)$ to $O(\sqrt L)$. The price is about one extra forward pass. A forward pass costs 1 and a backward pass 2, so the total goes from 3 to 4: **33% more compute** ([Chen et al. 2016](https://arxiv.org/abs/1604.06174)).
+
+::viz{name=f13-checkpoint}
 
 ## Three ways to split the work
 
@@ -78,6 +82,8 @@ Data parallelism: several cooks each make the whole dish for different tables. T
 
 **3D parallelism** combines all three: tensor parallelism inside a machine, pipeline between nearby machines, data parallelism across groups.
 
+::viz{name=f13-parallel}
+
 ## ZeRO: stop storing everything N times
 
 In data parallelism, $N$ GPUs hold $N$ identical copies of the gradients and optimizer states. **ZeRO** ([Rajbhandari et al. 2019](https://arxiv.org/abs/1910.02054)) gives each GPU only its share.
@@ -96,6 +102,8 @@ For $\Psi$ billion parameters, in GB per GPU:
 :::example
 7B, 8 GPUs, stage 3: $112/8=14$ GB each. 13B, 16 GPUs, stage 1: $52+9.75=61.75$ GB.
 :::
+
+::viz{name=f13-zero}
 
 Stages 1 and 2 cost about the same communication as plain data parallelism. Stage 3 must fetch each layer's weights before using them, about 50% more traffic. PyTorch's **FSDP** does the same as stage 3. **ZeRO-Offload** moves optimizer states and the update step to the CPU.
 

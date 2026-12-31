@@ -79,6 +79,8 @@ Think of tokens as towns and allowed attention as roads. With local roads only, 
 With a fixed **number** of blocks, block attention is still quadratic in $T$. With a fixed block **size** $B$ the cost is $O(TBd)$, which is linear.
 :::
 
+::viz{name=f10-sparse}
+
 ### Pairing blocks with a permutation
 
 Query block $r$ does not have to look at key block $r$. Let a permutation $\pi$ choose the partner:
@@ -118,6 +120,8 @@ After sorting, the scattered pattern becomes block-diagonal, which hardware like
 - For the two-bucket case the collision probability is exactly $1-\theta/\pi$ for vectors at angle $\theta$.
 - Reformer also uses reversible layers and chunked feed-forward layers. Those save memory, not attention cost.
 
+::viz{name=f10-lsh}
+
 ## Linformer: attention is low rank
 
 Take RoBERTa's $512\times512$ attention matrices, compute their singular values and average over 10,000 sentences. A few large values carry most of the total, especially in the top layers. A matrix like that is nearly **low rank**: its 512 rows are mixtures of a small number of patterns.
@@ -151,6 +155,8 @@ The factors $e^{-\lVert q\rVert^2/2}$ and $e^{-\lVert k\rVert^2/2}$ cancel the f
 :::
 
 Then $\text{Att}=D^{-1}Q'(K'^\top V)$ with $D=\text{diag}(Q'(K'^\top\mathbf 1))$, at cost $O(rTd)$. It is fine for $r$ to be larger than $d$; what matters is $r\ll T$. Exponential features stay positive, which keeps the normaliser stable; earlier sine and cosine features could give negative "probabilities". Making the $w_i$ orthogonal reduces the variance. In a decoder, replace $K'^\top V$ with a running sum, which gives a constant-size state.
+
+::viz{name=f10-lowrank}
 
 ## Fewer FLOPs is not the same as less time
 

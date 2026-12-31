@@ -58,6 +58,8 @@ $$\alpha_{ti}=\text{softmax}_i\big(\text{score}(s_{t-1},h_i)\big),\qquad c_t=\su
 
 $\alpha_{ti}$ answers "while writing word $t$, how much should I look at source word $i$?" Laid out in a grid, these weights line up translated words, even when the word order differs, and nobody told the model how. This is called **alignment**.
 
+::viz{name=f1-rnn}
+
 **Problem 2: it cannot be parallelised.** The scores for one step can all be computed at once. But $h_5$ needs $h_4$, which needs $h_3$, and so on. A 100-word sentence takes 100 steps while the GPU sits mostly idle. Gradients also pass through all those steps and can shrink to nothing or blow up.
 
 ::viz{name=1-rnn}
@@ -96,6 +98,8 @@ Take only "I" and "transformers", with $q_1=[-0.1,0.25]$, $k_1=[0.3,0.2]$, $k_5=
 Scores: $0.02$ and $0.2115$. Softmax: $0.452$ and $0.548$. So $z_1\approx[0.045,0.445]$. "I" looks slightly more at "transformers" than at itself.
 :::
 
+::viz{name=f1-self}
+
 **Nothing here waits.** $z_2$ does not need $z_1$. With one word per row, all outputs come from one line:
 
 $$Z=\text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V,\qquad (T\times d_k)(d_k\times T)\to T\times T,\quad (T\times T)(T\times d_v)\to T\times d_v$$
@@ -103,6 +107,8 @@ $$Z=\text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V,\qquad (T\times d_k
 :::note[two conventions]
 The lecture writes words as columns, which gives $\text{softmax}(Q^\top K/\sqrt{d_k})V^\top$. Papers and code write words as rows. Same calculation. Match whatever the question uses.
 :::
+
+::viz{name=f1-matrix}
 
 ### Why divide by √d_k?
 
@@ -114,6 +120,8 @@ Let the components of $q$ and $k$ be independent with mean 0 and variance 1. Eac
 Longer vectors have more terms to add up, so their dot products are bigger for no good reason. The division removes "bigger because longer" and leaves "bigger because similar".
 :::
 
+::viz{name=f1-scale}
+
 ## Multi-head attention
 
 One softmax row has one unit of attention to give out. If "it" must track both its verb ("was") and its noun ("animal"), it has to compromise. So run several attentions side by side, each with its own $W_Q,W_K,W_V$, like several filters in a convolutional layer.
@@ -123,6 +131,8 @@ One softmax row has one unit of attention to give out. If "it" must track both i
 $$\text{MultiHead}(H)=\text{Concat}(\text{head}_1,\dots,\text{head}_h)\,W_O$$
 
 With $d_{model}=512$ and $h=8$, each head works in $512/8=64$ dimensions. Eight outputs of width 64 join to width 512, and $W_O\in\mathbb R^{512\times512}$ mixes them. The cost is about that of one big head, with eight different attention patterns.
+
+::viz{name=f1-heads}
 
 ## The encoder
 

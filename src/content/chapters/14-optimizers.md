@@ -64,6 +64,8 @@ Every weight moves by exactly $\eta$, so it needs a smaller learning rate (3 to 
 | Adafactor | near 0 (1 with momentum) | adapted, approximate | T5, PaLM |
 | LION | 1 | exactly $\eta$ | some recent models |
 
+::viz{name=f14-race}
+
 ## Learning-rate schedules
 
 ::viz{name=14-schedule}
@@ -83,6 +85,8 @@ Other shapes: $1/\sqrt t$ (the original Transformer and T5), linear, or constant
 :::intuition
 Large steps early to find a good region, small steps late to settle into it. A constant rate keeps bouncing around the bottom because each batch is noisy.
 :::
+
+::viz{name=f14-schedule}
 
 ## Gradient clipping
 
@@ -106,6 +110,8 @@ $g=[3,4]$ with $c=1$ becomes $[0.6,0.8]$. The direction stays, only the length c
 2. Lower the learning rate, for a while or for good.
 3. Clip harder.
 4. For next time: BF16, longer warm-up, pre-norm, **QK-norm** (normalise queries and keys), and a **z-loss** that keeps output logits small.
+
+::viz{name=f14-spike}
 
 :::beyond[scaling the learning rate]
 With a larger batch, gradients are less noisy, so the rate can rise: roughly in proportion for SGD, with the square root for Adam. The gain stops at a critical batch size. When the model gets wider, the best rate changes too. **μP** ([Yang et al. 2022](https://arxiv.org/abs/2203.03466)) is a set of scaling rules that lets you tune on a small model and carry the rate over.

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+registerHooks({ resolve: (s, c, n) => (/^\.{1,2}\//.test(s) && !s.endsWith('.ts') ? n(s + '.ts', c) : n(s, c)) });
+const { run, write } = await import('../src/lib/lm.ts'), G = await import('../src/lib/lm-gpt.ts'), B = await import('../src/lib/lm-bert.ts');
+const id = (t: string) => t.split(' ').map((w) => { const i = G.VOCAB.indexOf(w); assert.ok(i >= 0, w); return i; }), near = (a: number[], b: number[]) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 5e-3, `${i}: ${v} vs ${b[i]}`)), best = (a: number[]) => a.indexOf(Math.max(...a));
+test('the page computes the same scores as the PyTorch models', () => { near(run(G.GPT, G.CHECK.x, true).z.at(-1)!, G.CHECK.z); near(run(B.BERT, B.CHECK.x, false).z[9], B.CHECK.z); });
+test('tiny GPT answers all 30 sentences kept out of training', () => { for (const t of G.HELD) { const w = t.split(' '), y = write(G.GPT, id('<s> ' + w.slice(0, 15).join(' ')), 23).y; assert.equal(y.slice(1, -1).map((i) => G.VOCAB[i]).join(' '), t); } });
+test('tiny BERT restores the reason and the answer in all 30 sentences kept out of training', () => { for (const t of G.HELD) { const x = id('[CLS] ' + t.replace(' . ', ' . [SEP] ') + ' [SEP]'); for (const p of [9, 17]) { const y = [...x]; y[p] = 26; assert.equal(best(run(B.BERT, y, false).z[p]), x[p], t); } } });
+test('fine-tuned heads: "it" is the animal or the place, and the answer is found in the sentence', () => { for (const t of G.HELD) { const w = t.split(' '), who = w.at(-1)!, h = run(B.CLS, id(['[CLS]', ...w.slice(0, 10), '[SEP]'].join(' ')), false).h[0]; const s = [0, 1].map((c) => h.reduce((a, v, i) => a + v * B.CLS.W[i][c], B.CLS.b[c])); assert.equal(best(s), ['cat', 'dog', 'horse'].includes(who) ? 0 : 1, t); const x = ['[CLS]', 'what', 'was', w[8], '?', '[SEP]', ...w.slice(0, 10), '[SEP]'], H = run(B.QA, id(x.join(' ')), false).h, at = (S: number[]) => best(H.map((r) => r.reduce((a, v, i) => a + v * S[i], 0))); assert.equal(x[at(B.QA.S)] + ' ' + x[at(B.QA.E)], 'the ' + who); } });

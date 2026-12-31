@@ -80,6 +80,8 @@ With $N=128$, $B_r=32$, $B_c=16$ there are $4\times8=32$ tile steps. Every outpu
 Each $K_j,V_j$ is loaded once: $O(Nd)$. For each of the $N/B_c=\Theta(Nd/M)$ outer steps, all of $Q$ and $O$ stream through: $O(Nd)$ each. Total $\Theta(N^2d^2/M)$, against $\Theta(Nd+N^2)$ for standard attention. Since $d^2$ is usually much smaller than $M$, this is several times less. For $N=4096$, $d=64$, $M=25{,}600$ numbers: 2.7M against 17.0M, about 6 times fewer.
 :::
 
+::viz{name=f11-flash}
+
 **The backward pass** needs $S$ and $P$ again, but they were never stored. So recompute them tile by tile from $Q,K,V$ and the saved $m,l$. That is more arithmetic and still faster, because arithmetic was not the bottleneck.
 
 | | Standard | FlashAttention |
@@ -111,6 +113,8 @@ At step $t$ only $q_t,k_t,v_t$ are new. Load the cached $k_{<t},v_{<t}$, attend,
 Projections without a cache: $\sum_{t=1}^n t=\frac{n(n+1)}2$ token-projections, so $O(n^2)$. With one: $n$. Attention without a cache recomputes a $t\times t$ matrix at every step, $\sum t^2d=O(n^3d)$; with one it is $\sum td=O(n^2d)$.
 :::
 
+::viz{name=f11-cache}
+
 **The trade:** less computation, more memory. The cache lives in the same HBM as the weights and grows with every token and every sequence in the batch. It is only for inference, and only for causal models. In BERT every token sees every other, so nothing stays fixed.
 
 ## How big is the cache?
@@ -133,6 +137,8 @@ Two ways to shrink it: drop old entries (a sliding-window cache, which forgets d
 
 An existing model can be converted by averaging K/V heads within each group and training for about 5% of the original compute.
 
+::viz{name=f11-share}
+
 :::example[70B-class model, fp16]
 $L=80$, $d_{head}=128$. Full: 2.62 MB per token, 10.7 GB at 4K. GQA with $g=8$: 0.33 MB, 1.3 GB. MQA: 0.04 MB, 0.17 GB.
 :::
@@ -153,7 +159,15 @@ Tokens are like bytes, cache blocks like pages, a request like a process, and th
 
 This is the idea behind vLLM. The attention itself is unchanged.
 
+::viz{name=f11-pages}
+
 **Flash-Decoding** covers a different gap. FlashAttention parallelises over queries, but decoding has one query per step. Flash-Decoding splits the long cache into chunks, processes them in parallel and merges the partial results with the same online-softmax rescaling.
+
+:::beyond[speculative decoding]
+The big model is slow because it writes one token per pass, but **checking** several tokens takes only one pass too. So a small, fast model guesses the next few tokens, and the big model checks them all at once. It keeps the guesses up to the first mistake and corrects that one. With greedy decoding the text is exactly what the big model would have written alone. For sampling, an accept-or-reject rule keeps the distribution unchanged ([Leviathan et al. 2022](https://arxiv.org/abs/2211.17192)).
+:::
+
+::viz{name=f11-spec}
 
 :::summary
 | Technique | Saves | Price |

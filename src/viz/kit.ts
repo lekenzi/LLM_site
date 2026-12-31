@@ -12,6 +12,10 @@ export interface Viz {
   steps?: (s: State) => number;
   ms?: number;
   start?: number;
+  /** films only: seconds of every scene. A film plays by itself while it is on screen, and t is not eased. */
+  film?: (s: State) => number[];
+  /** films only: the lecture slides it follows */
+  src?: string;
   draw: (s: State, step: number, t: number) => string;
   /** one line describing the current step */
   say?: (s: State, step: number) => string;
@@ -54,3 +58,5 @@ export const stats = (rows: [string, string][]) => `<dl class="stats">${rows.map
 export const table = (h: string[], rows: (string | number)[][], hi = -1) => `<div class="scroll"><table><thead><tr>${h.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${i === hi ? ' class="hi"' : ''}>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 export const nums = (s: string) => (s.match(/-?\d*\.?\d+/g) ?? []).map(Number);
 export const defaults = (v: Viz): State => Object.fromEntries((v.controls ?? []).map((c) => [c.k, c.v]));
+/** Remember the last few results of an expensive pure function, so that playing an animation does not repeat a whole run for every frame. */
+export const memo = <A extends unknown[], B>(fn: (...a: A) => B, size = 12) => { const c = new Map<string, B>(); return (...a: A): B => { const k = JSON.stringify(a); if (c.has(k)) return c.get(k)!; const v = fn(...a); if (c.size >= size) c.delete(c.keys().next().value!); c.set(k, v); return v; }; };

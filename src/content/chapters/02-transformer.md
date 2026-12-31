@@ -64,6 +64,8 @@ Scaled scores for position 2 of 4: $(2,1,3,0.5)$. After the mask: $(2,1,-\infty,
 
 **Padding masks** are different. Sentences in a batch are padded to equal length, and $-\infty$ goes into the *columns* of pad tokens so nobody attends to them. The encoder uses this one. The decoder uses both. In code $-\infty$ is often a large negative number, because a row that is entirely masked would give $0/0$.
 
+::viz{name=f2-mask}
+
 ## Cross-attention
 
 $$Q=S\,W_Q\ \text{(decoder)},\qquad K=E\,W_K,\ V=E\,W_V\ \text{(encoder)}$$
@@ -132,6 +134,8 @@ $$\text{LN}(x)_i=\gamma_i\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta_i,\qquad
 
 Why batch statistics suit text badly: sentences have different lengths, so padding pollutes them, and "position 5" is a noun in one sentence and a verb in the next. In images, a feature means roughly the same thing everywhere. A study confirmed that naive batch norm hurts in language tasks and proposed a variant, PowerNorm.
 
+::viz{name=f2-norm}
+
 ### Add & Norm
 
 The original order is $\text{LayerNorm}(x+F(x))$, called **post-norm**: two per encoder layer, three per decoder layer. Nearly all modern models use **pre-norm**, $x+F(\text{LayerNorm}(x))$, which leaves the residual path untouched and trains more stably. [Chapter 8](/ch/08-landscape-scaling/) compares them.
@@ -149,6 +153,8 @@ The original order is $\text{LayerNorm}(x+F(x))$, called **post-norm**: two per 
 | Cross-attention, per head | $T_t\times T_s$ |
 | Decoder output | $T_t\times512$ |
 | Linear + softmax | $T_t\times37000$ |
+
+::viz{name=f2-model}
 
 Three details that are easy to miss. Embeddings are learned from scratch, not taken from Word2Vec. Position vectors are added to them and could also be learned. The top encoder output feeds **every** decoder layer. [Chapter 12](/ch/12-position-encoding/) covers positions in full.
 

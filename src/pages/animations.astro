@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+const b = import.meta.env.BASE_URL.replace(/\/$/, ''), chapters = await getCollection('chapters');
+const packs = import.meta.glob<{ default: Record<string, { title: string }> }>('../viz/f[0-9]*.ts', { eager: true });
+const title = Object.fromEntries(Object.values(packs).flatMap((m) => Object.entries(m.default).map(([k, v]) => [k, v.title])));
+const G: [string, string, string[]][] = [
+  ['Attention', 'From recurrent networks to queries, keys and values.', ['f1-rnn', 'f1-self', 'f1-matrix', 'f1-heads', 'f1-scale']],
+  ['The Transformer', 'A small trained translator, opened up.', ['f2-model', 'f2-mask', 'f2-norm']],
+  ['GPT, BERT, BART and T5', 'Three ways to learn from raw text.', ['f3-gpt', 'f3-train', 'f5-mlm', 'f5-heads', 'f7-bart', 'f7-spans', 'f7-t5']],
+  ['Writing text', 'How the next word is chosen.', ['f4-beam', 'f4-sample']],
+  ['Tokenizers', 'How words are cut into pieces.', ['f6-bpe', 'f6-wordpiece', 'f6-unigram']],
+  ['Scale and data', 'Model families, scaling laws, experts, and cleaning the web.', ['f8-tree', 'f8-scaling', 'f8-moe', 'f9-pipeline', 'f9-minhash']],
+  ['Positions', 'How a model knows the order of words.', ['f12-clocks', 'f12-rope', 'f12-alibi']],
+  ['Long texts and fast answers', 'Sparse attention, tiles, caches and guessing ahead.', ['f10-sparse', 'f10-lsh', 'f10-lowrank', 'f11-flash', 'f11-cache', 'f11-share', 'f11-pages', 'f11-spec']],
+  ['Training', 'Number formats, many GPUs, and optimizers.', ['f13-number', 'f13-checkpoint', 'f13-parallel', 'f13-zero', 'f14-race', 'f14-schedule', 'f14-spike']],
+  ['Adapting and judging', 'LoRA, preferences and evaluation.', ['f15-lora', 'f15-attach', 'f16-ppl', 'f16-noise', 'f16-rlhf', 'f16-dpo', 'f16-grpo']],
+];
+const all = G.flatMap((g) => g[2]), miss = Object.keys(title).filter((k) => !all.includes(k)), extra = all.filter((k) => !title[k]);
+if (miss.length || extra.length) throw new Error('Gallery out of step: ' + [...miss, ...extra].join(', '));
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-'), home = (k: string) => chapters.find((c) => c.data.n === +k.slice(1).split('-')[0])!;
+---
+<Base title="Animations" desc="Moving animations that show what happens inside large language models.">
+  <main id="main" class="page prose" data-pagefind-ignore>
+    <header class="chead"><h1>Animations</h1><p class="lede">{all.length} moving pictures of what happens inside the models. Each one starts when you scroll to it. Pause it, drag the slider, or change the inputs. The step-by-step animations are in the chapters.</p></header>
+    <ul class="gal">{G.map(([t, d, v]) => <li><a href={`#${slug(t)}`}><strong>{t}</strong> {d}</a> <small>{v.length}</small></li>)}</ul>
+    {G.map(([t, d, v]) => <section><h2 id={slug(t)}>{t}</h2><p>{d}</p>{v.map((k) => <Fragment><div class="viz" data-viz={k} id={k}><p class="viz-wait">Loading “{title[k]}”. It needs JavaScript.</p></div><p class="more">Explained in <a href={`${b}/ch/${home(k).id}/`}>chapter {home(k).data.n}, {home(k).data.title}</a></p></Fragment>)}</section>)}
+  </main>
+</Base>
+<script>import '../viz/mount';</script>

@@ -62,6 +62,8 @@ In all three cases the model must predict the **original** word, and the positio
 Random replacement affects 10% **of the 15%**, so 1.5% of all tokens. [MASK] covers 12%, and unchanged targets another 1.5%.
 :::
 
+::viz{name=f5-mlm}
+
 ### The loss
 
 $$\mathcal L_{MLM}=-\frac1{|\mathcal M|}\sum_{i\in\mathcal M}\log\hat p_{i,y_i}$$
@@ -146,6 +148,8 @@ If the best end comes before the best start, the lecture's rule is to return an 
 :::beyond[better decoding]
 In practice you pick the best **valid pair**: maximise $S\cdot h_i+E\cdot h_j$ with $i\le j\le i+L_{max}$. For questions without an answer, compare with the score of [CLS]. Long paragraphs are split into overlapping windows.
 :::
+
+::viz{name=f5-heads}
 
 | Task | Input | Head reads |
 |---|---|---|

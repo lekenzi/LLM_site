@@ -48,6 +48,8 @@ So $p_{i+k}$ is a fixed linear map of $p_i$ that depends only on $k$. The author
 
 The squared norm is constant: each pair contributes $\sin^2+\cos^2=1$, so $\lVert p_i\rVert^2=d/2$. The dot product $p_i\cdot p_{i+k}=\sum_k\cos(k\omega)$ depends only on the offset, but it **oscillates**. It does not fall steadily with distance.
 
+::viz{name=f12-clocks}
+
 ### Learned absolute encoding
 
 BERT, RoBERTa, the GPT series, BART and OPT replace the formula with a trainable table $P\in\mathbb R^{T\times d_{model}}$ and use $h_i=x_i+P[i]$. BERT's table is $512\times768$. Nothing links row 3 to row 4; they are independent parameters.
@@ -138,6 +140,8 @@ The complex version is the same argument: multiply by $e^{\mathrm jm\theta}$ and
 
 **More than two dimensions.** Split the vector into $d/2$ pairs and rotate each pair at its own speed, $\theta_i=10000^{-2(i-1)/d}$. For $d=8$ the speeds are $1, 0.1, 0.01, 0.001$. If $\theta$ were 0 there would be no position information. With a single $\theta$, positions $m$ and $m+2\pi/\theta$ would look identical. Many speeds remove the ambiguity.
 
+::viz{name=f12-rope}
+
 **Fast implementation.** The rotation matrix is mostly zeros, so nobody multiplies by it. Pair by pair,
 
 $$R_mv=v\odot(\cos m\theta_1,\cos m\theta_1,\cos m\theta_2,\dots)+(-v_2,v_1,-v_4,v_3,\dots)\odot(\sin m\theta_1,\sin m\theta_1,\sin m\theta_2,\dots)$$
@@ -180,6 +184,8 @@ For 8 heads the slopes are $\tfrac12,\tfrac14,\dots,\tfrac1{256}$. For 16 heads 
 ::viz{name=12-alibi}
 
 After the softmax the penalty multiplies a key's weight by $e^{-m(i-j)}$, so each head has a soft local window. A key is effectively ignored once its bias reaches about $-10$, a distance of $10/m$: 20 tokens for the steepest of 8 heads, 2560 for the shallowest. Longer text looks familiar because the model never relied on far-away positions.
+
+::viz{name=f12-alibi}
 
 ## Which one extrapolates?
 

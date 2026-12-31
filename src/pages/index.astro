@@ -11,7 +11,7 @@ const viz = all.reduce((k, c) => k + (c.body?.match(/^::viz/gm)?.length ?? 0), 0
 <Base title="LLMs, animated" wide>
   <main id="main">
     <section class="hero">
-      <div><h1>See how large language models work</h1><p class="lede">{all.length} chapters, {viz} animations you can play, pause and edit, and {n} interview questions. Every number on screen is computed live.</p><p class="cta"><a class="btn" href={`${b}/ch/${all[0].id}/`}>Start reading</a><a class="btn ghost" href={`${b}/exam/`}>Revise for the exam</a></p></div>
+      <div><h1>See how large language models work</h1><p class="lede">{all.length} chapters, {viz} animations you can play, pause and edit, and {n} interview questions. The numbers are computed live, and sketches are labelled.</p><p class="cta"><a class="btn" href={`${b}/ch/${all[0].id}/`}>Start reading</a><a class="btn ghost" href={`${b}/exam/`}>Revise for the exam</a><a class="btn ghost" href={`${b}/animations/`}>Watch the animations</a></p></div>
       <div class="viz" data-viz="home-attention"><p class="viz-wait">This animation needs JavaScript.</p></div>
     </section>
     {parts.map((p) => <section class="part"><h2>{p}</h2><ol>{all.filter((c) => c.data.part === p).map((c) => <li><a href={`${b}/ch/${c.id}/`} data-ch={c.data.n}><b>{c.data.n}</b><span><strong>{c.data.title}</strong>{c.data.blurb}</span></a></li>)}</ol></section>)}

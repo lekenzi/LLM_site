@@ -24,6 +24,8 @@ One model does every task you can phrase as text. One simple stack is easy to sc
 
 What the encoder variants changed: **RoBERTa** trained BERT properly (more data, dynamic masks, no NSP). **ALBERT** shares weights across layers and factorises the embedding. **DistilBERT** is a smaller student. **ELECTRA** detects replaced words, so every position gives a signal. **ERNIE** masks whole entities. **DeBERTa** treats content and relative position separately.
 
+::viz{name=f8-tree}
+
 ## Scaling laws
 
 Two questions after GPT-2 and T5: scale the model, the data, or both? In what proportion?
@@ -73,6 +75,8 @@ Minimising the printed formula exactly at Gopher's budget gives about 32B parame
 :::twist[why LLaMA trained small models for longer]
 Chinchilla minimises **training** cost for a given loss. A model used by millions pays for inference on every request. A smaller model trained far past 20 tokens per parameter costs more to train and much less to run. LLaMA-7B saw 1T tokens, about 140 per parameter.
 :::
+
+::viz{name=f8-scaling}
 
 | Model | Parameters | Tokens per parameter | Note |
 |---|---|---|---|
@@ -153,6 +157,8 @@ Total parameters grow with $E$, the work per token only with $k$. GLaM has 1.2T 
 :::intuition
 A hospital with 64 specialists: each patient sees two. The hospital knows far more than any one doctor, and a visit costs the same. You still have to pay for the building.
 :::
+
+::viz{name=f8-moe}
 
 ### Attention, positions, optimizer, data
 

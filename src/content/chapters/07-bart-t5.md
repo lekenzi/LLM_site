@@ -26,6 +26,8 @@ Each kind teaches something else. Masking: which word fits. Deletion: *where* so
 
 BART is a denoising autoencoder. It uses GELU, and since it has a decoder it can summarise and translate directly.
 
+::viz{name=f7-bart}
+
 :::beyond[sizes and best noise]
 BART-base has 6 + 6 layers, BART-large 12 + 12 with width 1024 and about 400M parameters. The paper found text infilling the most useful noise, combined with sentence shuffling for the large model.
 :::
@@ -75,6 +77,8 @@ The **T5** paper fixed this with a controlled study: change one thing, hold the 
 
 One model, one loss, one way to decode. Even numbers are written as text. That is what makes a fair comparison possible.
 
+::viz{name=f7-t5}
+
 ### The data: C4
 
 750 GB of filtered web text, about 300M documents and 156 billion tokens, SentencePiece vocabulary of 32,000. The filters keep lines that end in punctuation and remove pages with fewer than three sentences, bad words, code braces, "lorem ipsum", and any three-sentence span that appears more than once.
@@ -96,6 +100,8 @@ Input: $n-rn+s$. Target: $rn+s+1$ (removed tokens, one marker per span, one fina
 
 For $n=512$, $r=0.15$, $\ell=3$: input 461, target 104. BART's decoder would have to write all 512, so T5's does about 20% of that work.
 :::
+
+::viz{name=f7-spans}
 
 **Training:** $2^{19}$ steps of $2^{16}$ tokens $=2^{35}\approx34$ billion tokens, about 22% of C4, so nothing is repeated. **AdaFactor** saves memory: for a matrix of $n\times m$ it stores row and column sums ($n+m$ numbers) instead of Adam's two values per weight ($2nm$). The learning rate is $1/\sqrt{\max(n,10^4)}$: constant at 0.01, then falling. Fine-tuning takes $2^{18}$ steps at a constant 0.001, and the best checkpoint per task is reported.
 

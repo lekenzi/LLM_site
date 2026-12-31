@@ -70,6 +70,8 @@ Nothing is removed. *i* and *n* stay in the vocabulary even after `in` exists, s
 BPE has no rule for ties. Code usually takes the first pair it found; exam questions usually state a rule, such as alphabetical order. A different rule gives a different tokenizer. The animation lets you switch.
 :::
 
+::viz{name=f6-bpe}
+
 ### Using it
 
 Split the new word into characters and **replay the merges in the order they were learned**. With merges *lo* then *he*: `h e l l o` → `h e l lo` → `he l lo`.
@@ -106,6 +108,8 @@ BPE asks "which pair is most common?" WordPiece asks "which pair is *surprisingl
 
 WordPiece marks pieces that continue a word with `##`: `k ##n ##o ##w`. At use time it does not replay merges. It takes the **longest matching prefix**, then continues with `##` pieces: *unaffable* → `un ##aff ##able`. If nothing matches, the whole word becomes [UNK].
 
+::viz{name=f6-wordpiece}
+
 ## The unigram model and SentencePiece
 
 A word can be cut in many ways. With $V=\{h,e,l,o,he,el,lo,ll,hell\}$, *hello* has 9 possible cuts. BPE's answer depends on merge order, not on which is best. The **unigram model** gives every piece a probability and picks the cut with the highest product:
@@ -125,6 +129,8 @@ $$\alpha(0)=0,\qquad\alpha(t)=\max_{s<t}\big[\alpha(s)+\log p(X_{s+1..t})\big]$$
 :::intuition[why it is right]
 The best cut of the whole word ends with some last piece. Whatever comes before it must be the best cut of that shorter part, or we could swap in a better one. So it is enough to remember one score per position.
 :::
+
+::viz{name=f6-unigram}
 
 ### Training: shrink instead of grow
 

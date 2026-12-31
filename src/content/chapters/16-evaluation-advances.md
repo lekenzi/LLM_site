@@ -26,6 +26,8 @@ Perplexity is the number of equally likely options the model is hesitating betwe
 $p=0.5,0.25,0.125,0.125$: the average of $-\ln p$ is 1.559, so $\text{PPL}=e^{1.559}=4.76$. It is the geometric mean of $1/p$.
 :::
 
+::viz{name=f16-ppl}
+
 **Limits.** You can compare perplexities only with the same tokenizer and the same text. And it measures prediction, not usefulness: a model tuned for chat often has a *worse* perplexity on web text.
 
 ## Benchmarks
@@ -47,6 +49,8 @@ $p=0.5,0.25,0.125,0.125$: the average of $-\ln p$ is 1.559, so $\text{PPL}=e^{1.
 :::trap[why scores mislead]
 **Contamination**: test questions appear in the training data. **Saturation**: everyone scores 95%. **Prompt sensitivity**: another template, another ranking. **Small samples**: on 200 questions, a 3-point gap is noise. For an accuracy $p$ on $n$ questions the standard error is $\sqrt{p(1-p)/n}$: 2.8 points at $p=0.8$, $n=200$.
 :::
+
+::viz{name=f16-noise}
 
 ### Judging open answers
 
@@ -74,6 +78,8 @@ $$\max_\pi\ \mathbb E\big[r(x,y)\big]-\beta\,KL(\pi\,\Vert\,\pi_{ref})$$
 
 It works, but it needs up to four models in memory (policy, reference, reward, value) and careful tuning.
 
+::viz{name=f16-rlhf}
+
 ### DPO: skip the reward model
 
 Direct preference optimisation ([Rafailov et al. 2023](https://arxiv.org/abs/2305.18290)) trains on the pairs directly:
@@ -93,6 +99,8 @@ What remains is a loss in $\pi$ alone: ordinary supervised training.
 :::intuition
 Raise the preferred answer and lower the rejected one, both measured against the old model. Once the gap is large, the gradient fades, so settled pairs stop pulling.
 :::
+
+::viz{name=f16-dpo}
 
 | | RLHF with PPO | DPO |
 |---|---|---|
@@ -116,6 +124,8 @@ Asking a model to write out its steps improves maths and logic (**chain of thoug
 
 **GRPO**, the algorithm used there, drops the value model. It samples several answers to one question and rewards those that beat the group's average.
 :::
+
+::viz{name=f16-grpo}
 
 :::beyond[retrieval and tools]
 A model's knowledge stops at its training date. **Retrieval** puts fresh documents into the prompt. **Tool use** lets it call a calculator, a search or a program. **Agents** do this in a loop, where small error rates add up: 95% per step over 20 steps leaves 36%.
